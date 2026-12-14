@@ -4,6 +4,10 @@ A SQL analytics project that models cross-chain bridge reliability using a simul
 
 Motivated by my master's research on **fault tolerance and reliability in distributed systems**, this project applies SQL-based data analysis to a concrete problem: *identifying failure patterns, latency anomalies, and validator-level reliability issues in cross-chain interoperability infrastructure.*
 
+On top of the SQL layer, a **Flask REST API** and a **React dashboard** make the results explorable in the browser.
+
+![Dashboard overview: KPI cards, status distribution and monthly success rate](docs/dashboard.png)
+
 ---
 
 ## Project Structure
@@ -13,6 +17,9 @@ Motivated by my master's research on **fault tolerance and reliability in distri
 ├── schema.sql         # Table definitions and index design
 ├── analysis.sql       # 10 analytical SQL queries (Basic → Advanced)
 ├── load_and_run.py    # Executes all queries and prints formatted output
+├── backend/           # Flask REST API over the SQLite database
+├── frontend/          # React + Vite dashboard (Recharts)
+├── docs/              # Screenshots
 └── README.md
 ```
 
@@ -76,7 +83,28 @@ The 10 queries in `analysis.sql` are grouped by complexity:
 
 ---
 
+## Dashboard
+
+```
+SQLite  →  Flask REST API (:5001)  →  React + Vite + Recharts
+```
+
+The API exposes 9 read-only JSON endpoints: a KPI summary plus Q1–Q7 and Q10. Some are simplified for charting (for example, latency is shown as min / avg / max rather than percentiles, and the protocol scorecard lists its metrics without a weighted score). Q8 and Q9 are available from the command line only.
+
+| Tab | What it shows |
+|---|---|
+| Overview | KPI cards, status distribution, monthly success-rate trend |
+| Protocols | Failure rate and latency per protocol, scorecard table |
+| Chains | Average gas fee by source chain, top 10 corridors |
+| Validators | Top 20 validators by failure rate |
+
+The dashboard supports light and dark mode.
+
+---
+
 ## How to Run
+
+### SQL only
 
 **Requirements:** Python 3.10+, no external libraries (uses `sqlite3` from the standard library).
 
@@ -90,6 +118,25 @@ python load_and_run.py
 # 3. (Optional) Open the DB directly in the SQLite CLI
 sqlite3 blockchain_analytics.db
 sqlite> .read analysis.sql
+```
+
+### Dashboard
+
+**Additional requirements:** Node.js 20.19+ or 22.12+, plus Flask and Flask-CORS.
+
+Generate the database first (step 1 above), then start the two servers in separate terminals, both from the project root:
+
+```bash
+# Terminal 1 — API on http://localhost:5001
+python -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+python backend/app.py
+
+# Terminal 2 — dashboard on http://localhost:5173
+cd frontend
+npm install
+npm run dev
 ```
 
 ---
